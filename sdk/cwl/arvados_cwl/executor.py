@@ -500,10 +500,10 @@ The 'jobs' API is no longer supported.
                     final.manifest_locator())
 
         final_uuid = final.manifest_locator()
-        tags = tagsString.split(',')
-        for tag in tags:
-             self.api.links().create(body={
-                "head_uuid": final_uuid, "link_class": "tag", "name": tag
+        for tag in tagsString.split(','):
+            if tag:
+                self.api.links().create(body={
+                    "head_uuid": final_uuid, "link_class": "tag", "name": tag
                 }).execute(num_retries=self.num_retries)
 
         def finalcollection(fileobj):
