@@ -423,8 +423,7 @@
         - name: Install firefox snap from esr channel (Snap)
           when: "ansible_distribution == 'Ubuntu'"
           community.general.snap:
-            name:
-              - firefox
+            name: firefox
             channel: esr/stable
     - name: Install Workbench test requirements (APT)
       become: yes
