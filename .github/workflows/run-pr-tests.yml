@@ -96,6 +96,11 @@ jobs:
           . /opt/arvados-ansible/bin/activate
           ansible-playbook -i "$GITHUB_WORKSPACE/.github/ansible/inventories/ci-runner-inv.yml" "$GITHUB_WORKSPACE/tools/ansible/install-dev-tools.yml"
 
+      - name: Start User Manager SystemD Service
+        run: |
+          sudo systemctl start "user@$UID.service"
+          echo "XDG_RUNTIME_DIR=/run/user/$UID" >> $GITHUB_ENV
+
       - name: Run Test Script
         id: run_test
         continue-on-error: ${{ matrix.allow_failure }}
