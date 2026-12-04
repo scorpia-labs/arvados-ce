@@ -34,7 +34,7 @@ jobs:
         include:
           - name: "Crunchrun"
             args: ["--only", "lib/crunchrun", "lib/crunchrun_test=-timeout=30m"]
-            allow_failure: true
+            allow_failure: false
 
           - name: "Workbench e2e"
             args: ["--only", "services/workbench2_integration"]
