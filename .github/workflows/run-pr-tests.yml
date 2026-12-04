@@ -34,14 +34,17 @@ jobs:
         include:
           - name: "Crunchrun"
             args: ["--only", "lib/crunchrun", "lib/crunchrun_test=-timeout=30m"]
+            wrapper: "dbus-run-session"
             allow_failure: true
 
           - name: "Workbench e2e"
             args: ["--only", "services/workbench2_integration"]
+            wrapper: "/bin/bash"
             allow_failure: true
 
           - name: "Arvados FUSE"
             args: ["--only", "services/fuse"]
+            wrapper: "/bin/bash"
             allow_failure: false
 
           - name: "Main test suite"
@@ -52,6 +55,7 @@ jobs:
               - "services/workbench2_integration"
               - "--skip"
               - "services/fuse"
+            wrapper: "/bin/bash"
             allow_failure: false
     steps:
       - name: Install ORAS
@@ -96,16 +100,12 @@ jobs:
           . /opt/arvados-ansible/bin/activate
           ansible-playbook -i "$GITHUB_WORKSPACE/.github/ansible/inventories/ci-runner-inv.yml" "$GITHUB_WORKSPACE/tools/ansible/install-dev-tools.yml"
 
-      - name: Start User Manager SystemD Service
-        run: |
-          sudo systemctl start "user@$UID.service"
-          echo "XDG_RUNTIME_DIR=/run/user/$UID" >> $GITHUB_ENV
-
       - name: Run Test Script
         id: run_test
         continue-on-error: ${{ matrix.allow_failure }}
         env:
           ARGS_JSON: ${{ toJSON(matrix.args) }}
+          SESSION_WRAPPER: ${{ matrix.wrapper }}
         run: |
           set -uxo pipefail
           mkdir -p "$HOME/.gradle"
@@ -115,4 +115,4 @@ jobs:
           mkdir -p "$ARVADOS_TEST_TEMP"
           readarray -d '' RUN_TESTS_ARGS < <(jq --raw-output0 '.[]' <<< "$ARGS_JSON")
           newgrp docker
-          "$GITHUB_WORKSPACE/build/run-tests.sh" --temp "$ARVADOS_TEST_TEMP" "${RUN_TESTS_ARGS[@]}"
+          "$SESSION_WRAPPER" -- "$GITHUB_WORKSPACE/build/run-tests.sh" --temp "$ARVADOS_TEST_TEMP" "${RUN_TESTS_ARGS[@]}"
