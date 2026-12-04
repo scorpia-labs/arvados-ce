@@ -54,10 +54,10 @@ jobs:
               - "services/fuse"
             allow_failure: false
     steps:
-      - name: Install ORAS
+      - name: Install Support Software
         env:
           DEBIAN_FRONTEND: noninteractive
-        run: sudo apt update && sudo apt install -y --no-install-recommends oras
+        run: sudo apt update && sudo apt install -y --no-install-recommends oras dbus-user-session libpam-systemd
 
       - name: Pull and Extract Pre-Built /opt Environment and Ansible Dir
         working-directory: ${{ runner.temp }}
@@ -96,10 +96,31 @@ jobs:
           . /opt/arvados-ansible/bin/activate
           ansible-playbook -i "$GITHUB_WORKSPACE/.github/ansible/inventories/ci-runner-inv.yml" "$GITHUB_WORKSPACE/tools/ansible/install-dev-tools.yml"
 
-      - name: Start User Manager SystemD Service
+      - name: Configure and Start SystemD User Manager and DBus Service
+        if: ${{ matrix.name == 'Crunchrun' }}
         run: |
-          sudo systemctl start "user@$UID.service"
-          echo "XDG_RUNTIME_DIR=/run/user/$UID" >> $GITHUB_ENV
+          set -uxo pipefail
+          user="$(id -un)"
+          uid="$(id -u)"
+          runtime_dir="/run/user/${uid}"
+          bus_addr="unix:path=${runtime_dir}/bus"
+
+          sudo loginctl enable-linger "${user}"
+          sudo systemctl start "user@${uid}.service"
+
+          export XDG_RUNTIME_DIR="${runtime_dir}"
+          export DBUS_SESSION_BUS_ADDRESS="${bus_addr}"
+
+          systemctl --user start dbus.service
+
+          # Verify that systemd --user actually owns org.freedesktop.systemd1
+          # on the session bus
+          busctl --user status org.freedesktop.systemd1 >/dev/null
+
+          {
+            echo "XDG_RUNTIME_DIR=${runtime_dir}"
+            echo "DBUS_SESSION_BUS_ADDRESS=${bus_addr}"
+          } >> "${GITHUB_ENV}"
 
       - name: Run Test Script
         id: run_test
