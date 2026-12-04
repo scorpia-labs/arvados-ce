@@ -548,7 +548,7 @@ func (r *Reporter) getMemSample() {
 					r.ThresholdLogger.Printf("Container using over %d%% of memory (%s %d/%d bytes)",
 						statThreshold.percentage, statName, statValue, statThreshold.total)
 				} else {
-					r.ThresholdLogger.Printf("Container using over %d of memory (%s %s bytes)",
+					r.ThresholdLogger.Printf("Container using over %d of memory (%s %d bytes)",
 						statThreshold.threshold, statName, statValue)
 				}
 			}
