@@ -97,6 +97,12 @@ func (s *authorizedKeySuite) TestAuthorizedKeyCreate(c *C) {
 			Attrs: map[string]interface{}{
 				"public_key": string(pubkey),
 			}})
+		// DSA deprecated for good.
+		if strings.HasPrefix(string(pubkey), "ssh-dss") {
+			c.Check(err, ErrorMatches, `Public key does not appear to be valid: ssh: no key found; .*`)
+			continue
+		}
+
 		c.Check(err, IsNil)
 		c.Check(updated.PublicKey, Equals, string(pubkey))
 
