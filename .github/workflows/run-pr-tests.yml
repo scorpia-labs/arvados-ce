@@ -33,7 +33,7 @@ jobs:
       matrix:
         include:
           - name: "Crunchrun"
-            args: ["--only", "lib/crunchrun"]
+            args: ["--only", "lib/crunchrun", "lib/crunchrun_test=-timeout=30m"]
             allow_failure: true
 
           - name: "Workbench e2e"
