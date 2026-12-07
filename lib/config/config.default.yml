@@ -1198,7 +1198,7 @@ Clusters:
       # or an idle instance of type B is already running.
       MaximumPriceFactor: 1.5
 
-      # PEM encoded SSH key (RSA, DSA, ECDSA, or ED25519) used by the
+      # PEM encoded SSH key (RSA, ECDSA, or ED25519) used by the
       # cloud dispatcher for executing containers on worker VMs.
       # Begins with "-----BEGIN RSA PRIVATE KEY-----\n"
       # and ends with "\n-----END RSA PRIVATE KEY-----\n".

@@ -126,7 +126,7 @@ func (cp *copier) Copy() (string, error) {
 
 		n, err := cp.copyFile(cp.staged, f)
 		if err != nil {
-			return "", fmt.Errorf("error copying file %q into output collection: %v", f, err)
+			return "", fmt.Errorf("error copying file {src: %q, dst: %q, size: %d} into output collection: %v", f.src, f.dst, f.size, err)
 		}
 		unflushed += n
 	}
