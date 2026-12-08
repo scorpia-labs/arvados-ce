@@ -56,6 +56,11 @@ jobs:
           DEBIAN_FRONTEND: noninteractive
         run: sudo apt update && sudo apt install -y --no-install-recommends oras dbus-user-session libpam-systemd
 
+      - name: Remove Pre-Installed Docker
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: sudo apt remove -qy docker-ce docker-ce-cli containerd.io
+
       - name: Pull and Extract Pre-Built /opt Environment and Ansible Dir
         working-directory: ${{ runner.temp }}
         env:
@@ -131,4 +136,4 @@ jobs:
           mkdir -p "$ARVADOS_TEST_TEMP"
           readarray -d '' RUN_TESTS_ARGS < <(jq --raw-output0 '.[]' <<< "$ARGS_JSON")
           newgrp docker
-          "$GITHUB_WORKSPACE/build/run-tests.sh" --temp "$ARVADOS_TEST_TEMP" "${RUN_TESTS_ARGS[@]}"
+          "$GITHUB_WORKSPACE/build/run-tests.sh" --temp "$ARVADOS_TEST_TEMP" ARVADOS_TEST_PRIVESC=sudo "${RUN_TESTS_ARGS[@]}"
