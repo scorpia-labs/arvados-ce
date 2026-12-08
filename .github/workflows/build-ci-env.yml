@@ -46,7 +46,7 @@ jobs:
       - name: Run install-dev-tools Playbook
         run: |
           set -uxo pipefail
-          ansible-playbook -i "$GITHUB_WORKSPACE/.github/ansible/inventories/ci-runner-inv.yml" "$GITHUB_WORKSPACE/tools/ansible/install-dev-tools.yml"
+          ansible-playbook -i "$GITHUB_WORKSPACE/.github/ansible/inventories/ci-runner-inv.yml" --skip-tags install-firefox-snap "$GITHUB_WORKSPACE/tools/ansible/install-dev-tools.yml"
 
       - name: Archive Installed Software in /opt, APT Cache, and Ansible Dir
         run: |
