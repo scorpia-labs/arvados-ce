@@ -114,7 +114,7 @@ jobs:
         run: |
           set -uxo pipefail
           . /opt/arvados-ansible/bin/activate
-          ansible-playbook -i "$GITHUB_WORKSPACE/.github/ansible/inventories/ci-runner-inv.yml" --skip-tags install-firefox-snap "$GITHUB_WORKSPACE/tools/ansible/install-dev-tools.yml"
+          ansible-playbook -i "$GITHUB_WORKSPACE/.github/ansible/inventories/ci-runner-inv.yml" -e 'arvados_compute_pin_packages=false' --skip-tags install-firefox-snap "$GITHUB_WORKSPACE/tools/ansible/install-dev-tools.yml"
 
       - name: Configure and Start SystemD User Manager and DBus Service
         if: ${{ matrix.name == 'Crunchrun' }}
