@@ -422,6 +422,8 @@
               - firefox-esr
         - name: Install firefox snap from esr channel (Snap)
           when: "ansible_distribution == 'Ubuntu'"
+          tags:
+            - install-firefox-snap
           community.general.snap:
             name: firefox
             channel: esr/stable
