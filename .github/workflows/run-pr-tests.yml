@@ -20,10 +20,7 @@ jobs:
     environment:
       name: >-
         ${{
-          (
-            github.event.pull_request.head.repo.fork
-            && !contains(fromJSON(vars.TRUSTED_ACTORS || '[]'), github.actor)
-          )
+          !contains(fromJSON(vars.TRUSTED_ACTORS || '[]'), github.actor)
           && 'external-pr-approval'
           || ''
         }}
@@ -100,16 +97,14 @@ jobs:
         if: ${{ matrix.name == 'Crunchrun' }}
         run: |
           set -uxo pipefail
-          user="$(id -un)"
-          uid="$(id -u)"
-          runtime_dir="/run/user/${uid}"
-          bus_addr="unix:path=${runtime_dir}/bus"
+          RUNTIME_DIR="/run/user/${UID}"
+          BUS_ADDR="unix:path=${RUNTIME_DIR}/bus"
 
-          sudo loginctl enable-linger "${user}"
-          sudo systemctl start "user@${uid}.service"
+          sudo loginctl enable-linger "$(id -un)"
+          sudo systemctl start "user@${UID}.service"
 
-          export XDG_RUNTIME_DIR="${runtime_dir}"
-          export DBUS_SESSION_BUS_ADDRESS="${bus_addr}"
+          export XDG_RUNTIME_DIR="${RUNTIME_DIR}"
+          export DBUS_SESSION_BUS_ADDRESS="${BUS_ADDR}"
 
           systemctl --user start dbus.service
 
@@ -118,8 +113,8 @@ jobs:
           busctl --user status org.freedesktop.systemd1 >/dev/null
 
           {
-            echo "XDG_RUNTIME_DIR=${runtime_dir}"
-            echo "DBUS_SESSION_BUS_ADDRESS=${bus_addr}"
+            echo "XDG_RUNTIME_DIR=${RUNTIME_DIR}"
+            echo "DBUS_SESSION_BUS_ADDRESS=${BUS_ADDR}"
           } >> "${GITHUB_ENV}"
 
       - name: Run Test Script
