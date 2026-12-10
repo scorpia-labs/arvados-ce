@@ -133,6 +133,10 @@
 # So we take this as one big group, and this is the play where we set up all
 # the prerequisites to do that.
 - hosts: arvados_test_cwl:arvados_test_go:arvados_test_python:arvados_test_ruby:arvados_test_workbench
+  module_defaults: &apt_no_recommends
+    ansible.builtin.apt:
+      install_recommends: false
+
   tasks:
     # Most arvados ansible roles don't currently have dnf tasks, support RHEL
     # configuration paths, etc.
@@ -300,6 +304,7 @@
         append: yes
 
 - hosts: arvados_test_all_targets
+  module_defaults: *apt_no_recommends
   tasks:
     - name: Install package test dependencies
       become: yes
@@ -329,6 +334,7 @@
         append: yes
 
 - hosts: arvados_test_go
+  module_defaults: *apt_no_recommends
   tasks:
     - name: Install Go test dependencies
       become: yes
@@ -363,6 +369,7 @@
           - python3-venv
 
 - hosts: arvados_test_doc
+  module_defaults: *apt_no_recommends
   tasks:
     - name: Install doc test requirements
       become: yes
@@ -371,6 +378,7 @@
           - linkchecker
 
 - hosts: arvados_build_java
+  module_defaults: *apt_no_recommends
   tasks:
     - name: Install Java build requirements
       become: yes
@@ -380,6 +388,7 @@
           - gradle
 
 - hosts: arvados_build_R
+  module_defaults: *apt_no_recommends
   tasks:
     - name: Install R build requirements
       become: yes
@@ -398,12 +407,19 @@
           - r-base
 
 - hosts: arvados_test_R
+  module_defaults: *apt_no_recommends
   tasks:
     - name: Install R test requirements
       become: yes
       ansible.builtin.apt:
         name:
+          - libuv1-dev
+          - r-cran-devtools
+          - r-cran-knitr
+          - r-cran-markdown
+          - r-cran-roxygen2
           - r-cran-testthat
+          - r-cran-xml
 
 - hosts: arvados_build_workbench
   tasks:
@@ -411,6 +427,7 @@
         name: arvados_nodejs
 
 - hosts: arvados_test_workbench
+  module_defaults: *apt_no_recommends
   tasks:
     - name: Install Firefox for Workbench tests
       become: yes
