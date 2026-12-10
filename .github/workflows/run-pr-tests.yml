@@ -41,8 +41,12 @@ jobs:
             args: ["--only", "services/fuse"]
             allow_failure: false
 
-          - name: "Arvados R SDK (contrib)"
-            args: ["--only", "contrib/R-sdk"]
+          - name: "Docs and R SDK (contrib)"
+            args:
+              - "--only"
+              - "contrib/R-sdk"
+              - "--only"
+              - "doc"
             allow_failure: false
 
           - name: "Everything else"
@@ -55,6 +59,8 @@ jobs:
               - "services/fuse"
               - "--skip"
               - "contrib/R-sdk"
+              - "--skip"
+              - "doc"
             allow_failure: false
     steps:
       - name: Install Support Software
