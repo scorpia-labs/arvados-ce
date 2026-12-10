@@ -29,3 +29,10 @@
     - npm
     - yarn
     - yarnpkg
+
+- name: Add 'nodejs' alias link to PATH
+  become: yes
+  ansible.builtin.file:
+    state: link
+    src: node
+    path: /usr/local/bin/nodejs
