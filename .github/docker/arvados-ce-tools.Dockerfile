@@ -1,4 +1,5 @@
-FROM ghcr.io/scorpia-labs/ergon:devel AS py_venv_base
+ARG PY_VENV_BASE_IMAGE=ghcr.io/scorpia-labs/ergon:devel
+FROM ${PY_VENV_BASE_IMAGE} AS py_venv_base
 
 
 FROM ubuntu:noble AS build_contrib
