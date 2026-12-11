@@ -157,7 +157,15 @@ class ClusterActivityImage(PythonVenvImage):
 
 @DockerImage.register
 class JobsImage(PythonVenvImage):
-    NAME = 'ghcr.io/scorpia-labs/ergon'
+    # NOTE: stopgap measure for distributed network of GH forks.
+    if os.getenv("GITHUB_ACTIONS") == "true":
+        NAME = os.getenv("ARV_CE_JOBS_IMAGE")
+        if not NAME:
+            raise RuntimeError(
+                "error: ARV_CE_JOBS_IMAGE environment varialbe not defined"
+            )
+    else:
+        NAME = os.getenv("ARV_CE_JOBS_IMAGE", "ghcr.io/scorpia-labs/ergon")
     _BUILD_ARGS = {
         'APT_PKGLIST': 'adduser libcurl4 nodejs',
         'OLD_PKGNAME': 'python3-arvados-cwl-runner',

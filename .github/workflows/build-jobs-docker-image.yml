@@ -16,8 +16,8 @@ jobs:
       packages: write
       contents: read
     env:
-      JOBS_IMAGE: ${{ vars.JOBS_DOCKER_IMAGE_NAME || format('ghcr.io/{}/ergon', github.repository_owner) }}
-      TOOLS_IMAGE: ${{ vars.JOBS_DOCKER_IMAGE_NAME || format('ghcr.io/{}/ergon', github.repository_owner) }}
+      ARV_CE_JOBS_IMAGE: ${{ vars.JOBS_DOCKER_IMAGE_NAME || format('ghcr.io/{}/ergon', github.repository_owner) }}
+      ARV_CE_TOOLS_IMAGE: ${{ vars.JOBS_DOCKER_IMAGE_NAME || format('ghcr.io/{}/ergon', github.repository_owner) }}
     steps:
       - name: Install ORAS
         env:
@@ -68,21 +68,21 @@ jobs:
           python3 -m venv "$HOME/gh-docker-build-venv"
           . "$HOME/gh-docker-build-venv/bin/activate"
           pip3 install -r "$GITHUB_WORKSPACE/build/requirements.build.txt"
-          WORKSPACE="$GITHUB_WORKSPACE" "$GITHUB_WORKSPACE/build/build_docker_image.py" --environment development "${JOBS_IMAGE}"
-          IMAGE_TAG="$(docker images --format=json "${JOBS_IMAGE}" | jq -r .Tag)"
+          WORKSPACE="$GITHUB_WORKSPACE" "$GITHUB_WORKSPACE/build/build_docker_image.py" --environment development "${ARV_CE_JOBS_IMAGE}"
+          IMAGE_TAG="$(docker images --format=json "${ARV_CE_JOBS_IMAGE}" | jq -r .Tag)"
           echo "IMAGE_TAG=${IMAGE_TAG}" >> $GITHUB_ENV
-          docker tag "${JOBS_IMAGE}:${IMAGE_TAG}" "${JOBS_IMAGE}:devel"
+          docker tag "${ARV_CE_JOBS_IMAGE}:${IMAGE_TAG}" "${ARV_CE_JOBS_IMAGE}:devel"
 
       - name: Build Docker Image (extra tools)
         run: |
           set -uxo pipefail
           docker build \
-            --build-arg PY_VENV_BASE_IMAGE="${JOBS_IMAGE}:devel"
+            --build-arg PY_VENV_BASE_IMAGE="${ARV_CE_JOBS_IMAGE}:devel"
             --build-arg CONTRIB_SRC=/opt/contrib-src \
             -f "$GITHUB_WORKSPACE/.github/docker/arvados-ce-tools.Dockerfile" \
-            -t "${TOOLS_IMAGE}:${IMAGE_TAG}" \
+            -t "${ARV_CE_TOOLS_IMAGE}:${IMAGE_TAG}" \
             "$GITHUB_WORKSPACE/contrib"
-          docker tag "${TOOLS_IMAGE}:${IMAGE_TAG}" "${TOOLS_IMAGE}:devel"
+          docker tag "${ARV_CE_TOOLS_IMAGE}:${IMAGE_TAG}" "${ARV_CE_TOOLS_IMAGE}:devel"
 
       - name: Deploy Docker Images
         id: deployment
@@ -90,4 +90,4 @@ jobs:
           set -uo pipefail
           echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
           docker push --all-tags --quiet "${JOBS IMAGE}"
-          docker push --all-tags --quiet "${TOOLS_IMAGE}"
+          docker push --all-tags --quiet "${ARV_CE_TOOLS_IMAGE}"
