@@ -16,8 +16,8 @@ jobs:
       packages: write
       contents: read
     env:
-      ARV_CE_JOBS_IMAGE: ${{ vars.JOBS_DOCKER_IMAGE_NAME || format('ghcr.io/{}/ergon', github.repository_owner) }}
-      ARV_CE_TOOLS_IMAGE: ${{ vars.JOBS_DOCKER_IMAGE_NAME || format('ghcr.io/{}/ergon', github.repository_owner) }}
+      ARV_CE_JOBS_IMAGE: ${{ vars.ARV_CE_JOBS_IMAGE || format('ghcr.io/{0}/ergon', github.repository_owner) }}
+      ARV_CE_TOOLS_IMAGE: ${{ vars.ARV_CE_TOOLS_IMAGE || format('ghcr.io/{0}/arvados-ce-tools', github.repository_owner) }}
     steps:
       - name: Install ORAS
         env:
@@ -77,7 +77,7 @@ jobs:
         run: |
           set -uxo pipefail
           docker build \
-            --build-arg PY_VENV_BASE_IMAGE="${ARV_CE_JOBS_IMAGE}:devel"
+            --build-arg PY_VENV_BASE_IMAGE="${ARV_CE_JOBS_IMAGE}:devel" \
             --build-arg CONTRIB_SRC=/opt/contrib-src \
             -f "$GITHUB_WORKSPACE/.github/docker/arvados-ce-tools.Dockerfile" \
             -t "${ARV_CE_TOOLS_IMAGE}:${IMAGE_TAG}" \
@@ -89,5 +89,5 @@ jobs:
         run: |
           set -uo pipefail
           echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-          docker push --all-tags --quiet "${JOBS IMAGE}"
+          docker push --all-tags --quiet "${ARV_CE_JOBS_IMAGE}"
           docker push --all-tags --quiet "${ARV_CE_TOOLS_IMAGE}"
