@@ -6,6 +6,7 @@ on:
       - devel
       - main
       - build-packages-*
+      - build-images-*
   workflow_dispatch:
 
 jobs:
