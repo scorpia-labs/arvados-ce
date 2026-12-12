@@ -7,7 +7,7 @@ arvados_test_all:
     arvados_python_version: "3.12.16"
     arvados_nodejs_version: "22.24.0"
     arvados_ruby_version: "3.2.11"
-    arvados_go_version: "1.26.12"
+    arvados_go_version: "1.27.5"
     compute_singularity_version: "4.1.5"
 
     # The primary user doing Arvados development and tests.
