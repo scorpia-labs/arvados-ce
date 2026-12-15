@@ -31,8 +31,10 @@ export const isSshPublicKey = (value: string): string | undefined => {
             return isRsaKeyData(keyData) ? undefined : ERROR_MESSAGE;
         case "ssh-ed25519":
             return isEd25519KeyData(keyData) ? undefined : ERROR_MESSAGE;
+        case "ssh-mldsa44-ed25519":
+            return isMldsa44Ed25519KeyData(keyData) ? undefined : ERROR_MESSAGE;
         default:
-            return "Unknown key type (currently supported: RSA, Ed25519)";
+            return "Unknown key type (currently supported: RSA, Ed25519, MLDSA44-Ed25519)";
     }
 };
 
@@ -54,8 +56,18 @@ const isEd25519KeyData = (inputData: string): boolean => {
     return validateSegments(inputData, [
         // First segment always encodes the ASCII string "ssh-ed25519".
         (segment) => segment === "ssh-ed25519",
-        // Fixed-size 32-bit key.
+        // Fixed-size 32-byte key.
         (segment) => segment.length === 32,
+    ]);
+};
+
+// See draft RFC https://datatracker.ietf.org/doc/draft-ietf-sshm-composite-sigs/
+const isMldsa44Ed25519KeyData = (inputData: string): boolean => {
+    return validateSegments(inputData, [
+        // First segment always encodes the ASCII string "ssh-mldsa44-ed25519".
+        (segment) => segment === "ssh-mldsa44-ed25519",
+        // Fixed-size 1344-byte key (1312 for ML-DSA + 32 for Ed25519).
+        (segment) => segment.length === 1344,
     ]);
 };
 
