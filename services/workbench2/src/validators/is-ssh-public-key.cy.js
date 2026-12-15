@@ -19,6 +19,8 @@ const goodRsaKey = 'ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQDPpavAS1wUq2+j7PgwkDS+
 
 const goodEd25519Key = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFaXqN760gkKXxNXpeSSOmdIWbyBH/1IatlX6/BCkREQ";
 
+const goodMldsaEd25519CompositeKey = "ssh-mldsa44-ed25519 AAAAE3NzaC1tbGRzYTQ0LWVkMjU1MTkAAAVA03Wjk2oaLDeZ3QS6rSnZR9EexUEx4QG89My398pHgdayEphDASmZGrFc3iNgQ5rc6vsLG8OfyqRMgmHx/kLKbufk0rC8hOOe+BB3ISyJw3Jb2J/ostUS73u3u8uDRdb+p+uJVCitsSdkATFVzjMa5v7+jhnGbe7ufH/EXxUB7Uibf27dwkVva2r76/9Q3n0HhJq5cuc9YMmduS/kGRXp7331trXfgW0QX8XHRJvHKfbba+mGgAdsqFxYdVGs4iOFMV5OiXf5CTWGTmVrY9hz3Eo1awSnfFW9l/DpXv4vyLp8KR2X/dcNH04tAajE2AIdiJEiL5idZjeowhIBzkmcCWpzCsJ8LWpixi7RDQsMqdx8/35xu5PsxAssCoXeW1syS85N3IBmFdZ6IVOvdXo9BoJh0zHk69DxnPjDb6rl7OMnQopubAqDHV/lWDcvLKbK/lWZ0bd7D4mkQV/akvHHGIGQe6U1ANSS6pM+HFZrQuyfOXY9U2/J4VFtrvZOE4MpVM+dOp+tKH2qiZ8Gc5+68SzxauPSkCZRgi5xs24+5ZoEeUfzC8x93MlOh6oWRhLr1CTaRWKl6pi1MqKOdNomwo4APnNaLkqUp/u10u1d7X856p49wSv8RjSU2W35eYC5DfS+2lkHjIJ8727JWpJ3bR5RU/jTrdVR5X+PD4INenEvjTGj6w1iZ+ky9RhG8mjzuxI/pK8J2QxzeChl/z8MmixDUvDseqIGBi5hMHLVNjYWBur4dJhwm4Wll/KBW06NF5teOX6o97TxHal9lakpUCCZihsAbvRct2zsYb6EZqp0z0i0TZWyibXm/vGgXEYXg0YQtU2N6ycr1pWVfStStbsZiDLW57HGhSHKxJZXEzVTtlZkDWxgV3gvK+OKG/05ryFHpT7JsM9RmqVTQZedayPypjbe+YEBTVdfHJPiiWEekiFEEgyccFywbKsMT4Gctchm6iq6Ya8Ryye7VJOkoTRO4QifHClVWmTbySnnRjEp5DwS1JbOMoJbZijS4gTXPO90Wirb7wYc3Gmsf5QLQZX3so0kjRBqO4fua2WRG0y9vd6SQ84qZRBdGhJ9cD+MzZK07U8SRWZVPaTGe+ArLO62mSl8fop+YFhayKspWwNNXDlsR8QK59dOooIUjQ8z49TIk3zYRAry154+TIbSHRmJ4tiYLNtHkc3idkfbXBDW/Iuu9nEI3eE/VBnSCh576dRAaw4v8P4ieKLV7lLOjl8/N3h1xrqHigmjbmCWT3zgm2yf64snVxfuFnMzwaREnZfYO5ZKxcv+27kEJ6myL2Sj0/hXz1wVbGEmusCnU2kx1e/3v58WjfBOJy5p/rQfnw4W2Avqc/LSY8/Moj970Le2upqjFbxyPHUJ7ADzF67LRvSZEApqEqkP9/mB7ndBet5zTnnCuKM4+pmvcdWdf4LOEjXSRuhWKttAUeeKz8I2W7dF/QISz5qkO9oci9Kh+VPGzysPOnurVorW9TUvzOCjksTuSSO6vJouzrV6Cate1i0RPpNGtFUpzea4sGnZK926pS6DN2qjB6Q0boysPg+0P5i2fqaKbJ2xAUtSTfAb8GqqrMC+prv4K6gIYBDbT88c81vZWPSN314nXleMIpZ6lBLLIzb9gPkiEB3WHAx3mAPCGAGS0gSAamTy6LZhaklZuCHVWTq6TbzaPS5DTYGjTzCyvMo3wjJdADtNbhwHc2ZtPAlDRrhRXRuDb0AXSYwYs13T3hvLCYgmHOq6vYmY0DkfFfv34w5rQHN3odM+yPoL9qnnf9j2DJnL8t+x"
+
 describe('RSA public key validator', () => {
     it('should accept keys with comment', () => {
         expect(isSshPublicKey(goodRsaKey + " firstlast@example.com")).to.be.undefined;
@@ -46,12 +48,22 @@ describe('Ed25519 public key validator', () => {
     });
 });
 
+describe('MLDSA44-Ed25519 public key validator', () => {
+    it('should accept keys with comment', () => {
+        expect(isSshPublicKey(goodMldsaEd25519CompositeKey + " foobar")).to.be.undefined;
+    });
+
+    it('should accept keys without comment', () => {
+        expect(isSshPublicKey(goodMldsaEd25519CompositeKey)).to.be.undefined;
+    });
+});
+
 describe("Detection of text-format errors", () => {
     // These errors are detected without inspecting decoded data. Truncation
     // and appending tests are the more UX-relevant ones.
     it("should reject key with unsupported type", () => {
         const unsupportedKey = "ssh-dss AAAAB3NzaC1kc3MAAACBANxTbA537hM9OYuWVhe0he6wkqOSNt6pRLsx+2p0/7DQKs4UoIKmVWSPLbVES0XrjGkoALEPDHb3mI6vZANXg3/LwtpbwJsnIG5i46cIUC0Uue/4ed0JHp11rGnUAIZybOV4R1BtA1l8K2pbXfwXMqy21KU4hOPHEua4FvIqLrC/AAAAFQDyS1YjrWrF3fpHAygcMSeOKYfPCQAAAIAIBlcKQHh1hYgGOA4+Ae686JkiyIXUzXipcYqVAqpPacr9Cu+zlwV9FFvkNvCJTcmQant+AwoTJ2+rPQUvAWZGdnVtmW5xHKjTO49+s8CBq/iaHF7r/t8GqUqQPFhDHEEDyQ439cmWv2NL4cC7mtADaEDSRUgpIJDgNfxo/0uW1AAAAIEAyjb0KSJjmtZL6jySmQzgHKDfQd+A9p4mCceA4v4eKeBEXOwzRUxxJEZ/PExvDwz+2r/mfRd1iow0okcL475wRRSqaPSCyddSkst2WA2hxA4ukGYvQP4y9tYMmNYpiOBU19Lpz93jQ6ejGA/wj4xAUcD5nQxYsgb1CI2uSgJyaTE=";
-        expect(isSshPublicKey(unsupportedKey)).to.equal("Unknown key type (currently supported: RSA, Ed25519)");
+        expect(isSshPublicKey(unsupportedKey)).to.equal("Unknown key type (currently supported: RSA, Ed25519, MLDSA44-Ed25519)");
     });
 
     it("should reject key containing character outside the base64 range", () => {
