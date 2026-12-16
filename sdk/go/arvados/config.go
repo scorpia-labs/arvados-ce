@@ -490,6 +490,7 @@ type ContainersConfig struct {
 	CrunchRunCommand              string
 	CrunchRunArgumentsList        []string
 	DefaultKeepCacheRAM           ByteSize
+	DefaultRunnerImageName        string
 	DispatchPrivateKey            string
 	LogReuseDecisions             bool
 	MaxDispatchAttempts           int
