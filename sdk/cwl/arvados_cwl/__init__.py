@@ -338,7 +338,7 @@ def add_arv_hints():
     ])
 
 def exit_signal_handler(sigcode, frame):
-    logger.error(str(u"Caught signal {}, exiting.").format(sigcode))
+    logger.error(f"Caught signal {sigcode}, exiting.")
     sys.exit(-sigcode)
 
 def main(args=sys.argv[1:],
@@ -365,9 +365,11 @@ def main(args=sys.argv[1:],
         else:
             want_api = None
         if want_api and arvargs.work_api and want_api != arvargs.work_api:
-            logger.error(str(u'--update-workflow arg {!r} uses {!r} API, but --api={!r} specified').format(
-                arvargs.update_workflow, want_api, arvargs.work_api))
-            return 1
+            logger.error(
+                f"--update-workflow arg {arvargs.update_workflow!r}"
+                f" uses {want_api!r} API, but"
+                f" --api={arvargs.work_api!r} specified")
+            return 2
         arvargs.work_api = want_api
 
     workflow_op = arvargs.create_workflow or arvargs.update_workflow or arvargs.print_keep_deps
@@ -383,7 +385,7 @@ def main(args=sys.argv[1:],
 
     try:
         if api_client is None:
-            api_client = arvados.safeapi.ThreadSafeApiCache(
+            api_client = arvados.api.ThreadSafeAPIClient(
                 api_params={
                     'num_retries': arvargs.retries,
                     'timeout': arvargs.http_timeout,
