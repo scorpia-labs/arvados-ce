@@ -1136,6 +1136,9 @@ Clusters:
         "v2": {}
         SAMPLE: {}
 
+      # Default image name for the workflow runner job, without tag or digest.
+      DefaultRunnerImageName: "arvados/jobs"
+
       # Include details about job reuse decisions in the server log. This
       # causes additional database queries to run, so it should not be
       # enabled unless you expect to examine the resulting logs for

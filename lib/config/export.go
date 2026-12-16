@@ -130,6 +130,7 @@ var whitelist = map[string]bool{
 	"Containers.CrunchRunArgumentsList":                   false,
 	"Containers.CrunchRunCommand":                         false,
 	"Containers.DefaultKeepCacheRAM":                      true,
+	"Containers.DefaultRunnerImageName":                   true,
 	"Containers.DispatchPrivateKey":                       false,
 	"Containers.LocalKeepBlobBuffersPerVCPU":              false,
 	"Containers.LocalKeepLogsToContainerLog":              false,
