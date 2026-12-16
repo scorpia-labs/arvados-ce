@@ -542,10 +542,16 @@ def upload_docker(arvrunner, tool, runtimeContext):
                 raise SourceLine(docker_req, "dockerOutputDirectory", UnsupportedRequirement).makeError(
                     "Option 'dockerOutputDirectory' of DockerRequirement not supported.")
 
-            arvados_cwl.arvdocker.arv_docker_get_image(arvrunner.api, docker_req, True, runtimeContext)
+            arvados_cwl.arvdocker.arv_docker_get_image(
+                arvrunner.api, docker_req, True, runtimeContext
+            )
         else:
-            arvados_cwl.arvdocker.arv_docker_get_image(arvrunner.api, {"dockerPull": "ghcr.io/scorpia-labs/ergon:"+__version__},
-                                                       True, runtimeContext)
+            arvados_cwl.arvdocker.arv_docker_get_image(
+                arvrunner.api,
+                {"dockerPull": "ghcr.io/scorpia-labs/ergon:"+__version__},
+                True,
+                runtimeContext
+            )
     elif isinstance(tool, cwltool.workflow.Workflow):
         for s in tool.steps:
             upload_docker(arvrunner, s.embedded_tool, runtimeContext)
