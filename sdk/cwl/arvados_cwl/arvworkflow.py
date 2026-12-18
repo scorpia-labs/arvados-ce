@@ -39,7 +39,7 @@ from .arvcontainer import RunnerContainer
 from .pathmapper import ArvPathMapper, trim_listing
 from .arvtool import ArvadosCommandTool, set_cluster_target
 from ._version import __version__
-from .util import common_prefix
+from .util import common_prefix, get_default_runner_image_name
 from .arvdocker import arv_docker_get_image
 
 from .perf import Perf
@@ -421,9 +421,12 @@ def upload_workflow(arvRunner, tool, job_order, project_uuid,
         hints.append(wf_runner_resources)
 
     if "acrContainerImage" not in wf_runner_resources:
-        wf_runner_resources["acrContainerImage"] = arvados_jobs_image(arvRunner,
-                                                                      submit_runner_image or "ghcr.io/scorpia-labs/ergon:"+__version__,
-                                                                      runtimeContext)
+        wf_runner_resources["acrContainerImage"] = arvados_jobs_image(
+            arvRunner,
+            (submit_runner_image
+             or f"{get_default_runner_image_name(arvRunner.api)}:{__version__}"),
+            runtimeContext
+        )
 
     if submit_runner_ram:
         wf_runner_resources["ramMin"] = submit_runner_ram

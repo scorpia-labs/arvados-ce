@@ -23,6 +23,7 @@ import (
 
 	"dario.cat/mergo"
 	"git.arvados.org/arvados.git/sdk/go/arvados"
+	"github.com/distribution/reference"
 	"github.com/ghodss/yaml"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/sirupsen/logrus"
@@ -337,6 +338,7 @@ func (ldr *Loader) Load() (*arvados.Config, error) {
 			ldr.checkToken(fmt.Sprintf("Clusters.%s.Users.AnonymousUserToken", id), cc.Users.AnonymousUserToken, false, true),
 			ldr.checkToken(fmt.Sprintf("Clusters.%s.Collections.BlobSigningKey", id), cc.Collections.BlobSigningKey, true, false),
 			checkKeyConflict(fmt.Sprintf("Clusters.%s.PostgreSQL.Connection", id), cc.PostgreSQL.Connection),
+			checkContainerImageName(fmt.Sprintf("Clusters.%s.Containers.DefaultRunnerImageName", id), cc.Containers.DefaultRunnerImageName),
 			ldr.checkEnum("Containers.LocalKeepLogsToContainerLog", cc.Containers.LocalKeepLogsToContainerLog, "none", "all", "errors"),
 			ldr.checkEmptyKeepstores(cc),
 			ldr.checkUnlistedKeepstores(cc),
@@ -413,6 +415,13 @@ func (ldr *Loader) checkEnum(label, value string, accepted ...string) error {
 		}
 	}
 	return fmt.Errorf("%s: unacceptable value %q: must be one of %q", label, value, accepted)
+}
+
+func checkContainerImageName(label, name string) error {
+	if _, err := reference.WithName(name); err == nil {
+		return nil
+	}
+	return fmt.Errorf("%s: invalid image name: %q (hint: do not include tag or digest)", label, name)
 }
 
 func (ldr *Loader) setLoopbackInstanceType(cfg *arvados.Config) error {

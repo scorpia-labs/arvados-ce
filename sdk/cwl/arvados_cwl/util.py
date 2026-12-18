@@ -64,3 +64,13 @@ def sanitize_url(url):
     else:
         netloc = f'{parts.hostname}:{parts.port}'
     return urllib.parse.urlunparse(parts._replace(netloc=netloc))
+
+
+def get_default_runner_image_name(api_client):
+    """Get a cluster's advertised default jobs-runner image name from an
+    Arvados API client bound to that cluster. If the image name is not
+    advertised, return the fallback value arvados/jobs.
+    """
+    return api_client.config()["Containers"].get(
+        "DefaultRunnerImageName", "arvados/jobs"
+    )

@@ -1,6 +1,9 @@
 # The following "credentials" are not secret -- used for test only.
 Clusters:
   zzzzz:
+    Containers:
+      # TODO: Templatify this.
+      DefaultRunnerImageName: "ghcr.io/scorpia-labs/ergon"
     PostgreSQL:
       Connection:
         host: localhost

@@ -149,7 +149,7 @@ def arg_parser():  # type: () -> argparse.ArgumentParser
                         default=None)
 
     parser.add_argument("--submit-runner-image",
-                        help="Docker image for workflow runner job, default ghcr.io/scorpia-labs/ergon:%s" % __version__,
+                        help="Docker image for workflow runner job (default: use cluster default)",
                         default=None)
 
     parser.add_argument("--always-submit-runner", action="store_true",
@@ -338,7 +338,7 @@ def add_arv_hints():
     ])
 
 def exit_signal_handler(sigcode, frame):
-    logger.error(str(u"Caught signal {}, exiting.").format(sigcode))
+    logger.error(f"Caught signal {sigcode}, exiting.")
     sys.exit(-sigcode)
 
 def main(args=sys.argv[1:],
@@ -365,9 +365,11 @@ def main(args=sys.argv[1:],
         else:
             want_api = None
         if want_api and arvargs.work_api and want_api != arvargs.work_api:
-            logger.error(str(u'--update-workflow arg {!r} uses {!r} API, but --api={!r} specified').format(
-                arvargs.update_workflow, want_api, arvargs.work_api))
-            return 1
+            logger.error(
+                f"--update-workflow arg {arvargs.update_workflow!r}"
+                f" uses {want_api!r} API, but"
+                f" --api={arvargs.work_api!r} specified")
+            return 2
         arvargs.work_api = want_api
 
     workflow_op = arvargs.create_workflow or arvargs.update_workflow or arvargs.print_keep_deps
@@ -383,7 +385,7 @@ def main(args=sys.argv[1:],
 
     try:
         if api_client is None:
-            api_client = arvados.safeapi.ThreadSafeApiCache(
+            api_client = arvados.api.ThreadSafeAPIClient(
                 api_params={
                     'num_retries': arvargs.retries,
                     'timeout': arvargs.http_timeout,
@@ -464,7 +466,18 @@ def main(args=sys.argv[1:],
         # unit tests.
         stdout = None
 
-    executor.loadingContext.default_docker_image = arvargs.submit_runner_image or "ghcr.io/scorpia-labs/ergon:"+__version__
+    if arvargs.submit_runner_image:
+        runner_image = arvargs.submit_runner_image
+        logger.info(f"Using specified runner image {runner_image}")
+    elif runner_image := (
+        api_client.config()["Containers"].get("DefaultRunnerImageName")
+    ):
+        runner_image = f"{runner_image}:{__version__}"
+        logger.info(f"Using cluster-default runner image {runner_image}")
+    else:
+        runner_image = f"arvados/jobs:{__version__}"
+        logger.info(f"Using fallback runner image {runner_image}")
+    executor.loadingContext.default_docker_image = runner_image
 
     if arvargs.workflow.startswith("arvwf:") or workflow_uuid_pattern.match(arvargs.workflow) or arvargs.workflow.startswith("keep:"):
         executor.loadingContext.do_validate = False
