@@ -52,7 +52,7 @@ from cwltool.secrets import SecretStore
 
 import arvados.collection
 import arvados.util
-from .util import collectionUUID
+from .util import collectionUUID, get_default_runner_image_name
 from ruamel.yaml import YAML
 from ruamel.yaml.comments import CommentedMap, CommentedSeq
 
@@ -546,9 +546,10 @@ def upload_docker(arvrunner, tool, runtimeContext):
                 arvrunner.api, docker_req, True, runtimeContext
             )
         else:
+            runner_image = get_default_runner_image_name(arvrunner.api)
             arvados_cwl.arvdocker.arv_docker_get_image(
                 arvrunner.api,
-                {"dockerPull": "ghcr.io/scorpia-labs/ergon:"+__version__},
+                {"dockerPull": f"{runner_image}:{__version__}"},
                 True,
                 runtimeContext
             )
@@ -853,7 +854,10 @@ class Runner(Process):
         self.output_tags = output_tags
         self.name = name
         self.on_error = on_error
-        self.jobs_image = submit_runner_image or "ghcr.io/scorpia-labs/ergon:"+__version__
+        self.jobs_image = (
+            submit_runner_image
+            or f"{get_default_runner_image_name(runner.api)}:{__version__}"
+        )
         self.intermediate_output_ttl = intermediate_output_ttl
         self.priority = priority
         self.secret_store = secret_store

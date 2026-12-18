@@ -34,6 +34,15 @@ import ruamel.yaml
 
 _rootDesc = None
 
+def get_config():
+    api = arvados.api("v1")
+    return api.config()
+
+BASE_CONFIG = get_config()
+RUNNER_IMAGE_NAME = BASE_CONFIG["Containers"].get(
+    "DefaultRunnerImageName", "arvados/jobs"
+)
+
 def stubs(wfdetails=('submit_wf.cwl', None)):
     def outer_wrapper(func, *rest):
         @functools.wraps(func)
@@ -75,11 +84,12 @@ def stubs(wfdetails=('submit_wf.cwl', None)):
             keep_client2.put.side_effect = putstub
 
             stubs.keep_client = keep_client2
+            RUNNER_IMAGE_NAME = BASE_CONFIG["Containers"]["DefaultRunnerImageName"]
             stubs.docker_images = {
-                "ghcr.io/scorpia-labs/ergon:"+arvados_cwl.__version__: [("zzzzz-4zz18-zzzzzzzzzzzzzd3", {})],
+                f"{RUNNER_IMAGE_NAME}:{arvados_cwl.__version__}": [("zzzzz-4zz18-zzzzzzzzzzzzzd3", {})],
                 "debian:buster-slim": [("zzzzz-4zz18-zzzzzzzzzzzzzd4", {})],
-                "ghcr.io/scorpia-labs/ergon:123": [("zzzzz-4zz18-zzzzzzzzzzzzzd5", {})],
-                "ghcr.io/scorpia-labs/ergon:latest": [("zzzzz-4zz18-zzzzzzzzzzzzzd6", {})],
+                f"{RUNNER_IMAGE_NAME}:123": [("zzzzz-4zz18-zzzzzzzzzzzzzd5", {})],
+                f"{RUNNER_IMAGE_NAME}:latest": [("zzzzz-4zz18-zzzzzzzzzzzzzd6", {})],
             }
             def kd(a, b, image_name=None, image_tag=None, project_uuid=None):
                 return stubs.docker_images.get("%s:%s" % (image_name, image_tag), [])
@@ -102,11 +112,7 @@ def stubs(wfdetails=('submit_wf.cwl', None)):
             stubs.api.containers().current().execute.return_value = {
                 "uuid": stubs.fake_container_uuid,
             }
-            stubs.api.config()["StorageClasses"].items.return_value = {
-                "default": {
-                    "Default": True
-                }
-            }.items()
+            stubs.api.config.return_value = BASE_CONFIG.copy()
 
             class CollectionExecute(object):
                 def __init__(self, exe):
@@ -591,7 +597,6 @@ class TestSubmit(unittest.TestCase):
     def test_default_storage_classes_correctly_propagate_to_make_output_collection(self, stubs, make_output, job, tq):
         final_output_c = arvados.collection.Collection()
         make_output.return_value = ({},final_output_c)
-        stubs.api.config().get.return_value = {"default": {"Default": True}}
 
         def set_final_output(job_order, output_callback, runtimeContext):
             output_callback({"out": "zzzzz"}, "success")
@@ -1024,9 +1029,18 @@ class TestSubmit(unittest.TestCase):
     @stubs()
     def test_submit_container_runner_image(self, stubs):
         exited = arvados_cwl.main(
-            ["--submit", "--no-wait", "--api=containers", "--debug", "--submit-runner-image=ghcr.io/scorpia-labs/ergon:123",
-                "tests/wf/submit_wf.cwl", "tests/submit_test_job.json"],
-            stubs.capture_stdout, sys.stderr, api_client=stubs.api, keep_client=stubs.keep_client)
+            ["--submit",
+             "--no-wait",
+             "--api=containers",
+             "--debug",
+             f"--submit-runner-image={RUNNER_IMAGE_NAME}:123",
+             "tests/wf/submit_wf.cwl", "tests/submit_test_job.json"
+             ],
+            stubs.capture_stdout,
+            sys.stderr,
+            api_client=stubs.api,
+            keep_client=stubs.keep_client
+        )
 
         stubs.expect_container_spec["container_image"] = "999999999999999999999999999999d5+99"
         stubs.expect_container_spec["mounts"]["/var/lib/cwl/workflow.json"]["content"]["$graph"][0]["hints"] = [
@@ -1108,7 +1122,7 @@ class TestSubmit(unittest.TestCase):
             {"items": [{"created_at": "2023-08-25T12:34:56.123456Z",
                         "head_uuid": "zzzzz-4zz18-zzzzzzzzzzzzzzb",
                         "link_class": "docker_image_repo+tag",
-                        "name": "ghcr.io/scorpia-labs/ergon:"+arvados_cwl.__version__,
+                        "name": f"{RUNNER_IMAGE_NAME}:{arvados_cwl.__version__}",
                         "owner_uuid": "",
                         "uuid": "zzzzz-o0j2j-arvadosjobsrepo",
                         "properties": {"image_timestamp": ""}}]},
@@ -1140,7 +1154,11 @@ class TestSubmit(unittest.TestCase):
                                                                   "portable_data_hash": "9999999999999999999999999999999b+99"}
 
         self.assertEqual("9999999999999999999999999999999b+99",
-                         arvados_cwl.runner.arvados_jobs_image(arvrunner, "ghcr.io/scorpia-labs/ergon:"+arvados_cwl.__version__, arvrunner.runtimeContext))
+                         arvados_cwl.runner.arvados_jobs_image(
+                             arvrunner,
+                             f"{RUNNER_IMAGE_NAME}:{arvados_cwl.__version__}",
+                             arvrunner.runtimeContext
+                         ))
 
 
     @stubs()
