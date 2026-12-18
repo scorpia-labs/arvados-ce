@@ -46,7 +46,7 @@ def check_core_contents(arv, group, wf_uuid):
 
 
 def check_dep_contents(arv_or_contents, group):
-    """Assert `group` contains the `testdir` collection and scorpia-labs/ergon image"""
+    """Assert `group` contains the `testdir` collection and the jobs image"""
     try:
         items = arv_or_contents['items']
     except TypeError:

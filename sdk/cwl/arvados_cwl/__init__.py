@@ -149,7 +149,7 @@ def arg_parser():  # type: () -> argparse.ArgumentParser
                         default=None)
 
     parser.add_argument("--submit-runner-image",
-                        help="Docker image for workflow runner job, default ghcr.io/scorpia-labs/ergon:%s" % __version__,
+                        help="Docker image for workflow runner job (default: use cluster default)",
                         default=None)
 
     parser.add_argument("--always-submit-runner", action="store_true",
@@ -466,7 +466,18 @@ def main(args=sys.argv[1:],
         # unit tests.
         stdout = None
 
-    executor.loadingContext.default_docker_image = arvargs.submit_runner_image or "ghcr.io/scorpia-labs/ergon:"+__version__
+    if arvargs.submit_runner_image:
+        runner_image = arvargs.submit_runner_image
+        logger.info(f"Using specified runner image {runner_image}")
+    elif runner_image := (
+        api_client.config()["Containers"].get("DefaultRunnerImageName")
+    ):
+        runner_image = f"{runner_image}:{__version__}"
+        logger.info(f"Using cluster-default runner image {runner_image}")
+    else:
+        runner_image = f"arvados/jobs:{__version__}"
+        logger.info(f"Using fallback runner image {runner_image}")
+    executor.loadingContext.default_docker_image = runner_image
 
     if arvargs.workflow.startswith("arvwf:") or workflow_uuid_pattern.match(arvargs.workflow) or arvargs.workflow.startswith("keep:"):
         executor.loadingContext.do_validate = False
