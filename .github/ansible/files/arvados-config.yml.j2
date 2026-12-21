@@ -1,6 +1,8 @@
 # The following "credentials" are not secret -- used for test only.
 Clusters:
   zzzzz:
+    Containers:
+      DefaultRunnerImageName: {{ env['ARV_CE_JOBS_IMAGE'] }}
     PostgreSQL:
       Connection:
         host: localhost

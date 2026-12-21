@@ -98,6 +98,14 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Render Arvados Cluster Config from Jinja2 Template
+        uses: cuchi/jinja2-action@v1.3.0
+        with:
+          template: .github/ansible/files/arvados-config.yml.j2
+          output_file: .github/ansible/files/arvados-config.yml
+        env:
+          ARV_CE_JOBS_IMAGE: ${{ vars.ARV_CE_JOBS_IMAGE || format('ghcr.io/{0}/ergon', github.repository_owner) }}
+
       - name: Run install-dev-tools Playbook
         run: |
           set -uxo pipefail
