@@ -22,7 +22,7 @@ RUN /opt/arvados-py/bin/pip install -qq --no-cache-dir --no-input --no-compile \
 
 ### Stage 2
 FROM ubuntu:noble
-LABEL org.opencontainers.image.authors="Scorpia Labs <scorpia.labs.wz@gmail.com>"
+# FIXME: No LABEL
 ARG APT_PKGLIST
 ARG OLD_PKGNAME=python3-arvados-python-client
 
