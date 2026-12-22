@@ -110,7 +110,7 @@ def coll_testdir(arv_session):
 
 @pytest.fixture(scope='session')
 def jobs_docker_image(arv_session):
-    image_name = 'ghcr.io/scorpia-labs/ergon'
+    image_name = arv_session.config()["Containers"].get("DefaultRunnerImageName", 'arvados/jobs')
     image_tag = acr_version.__version__
     image_fullname = f'{image_name}:{image_tag}'
 

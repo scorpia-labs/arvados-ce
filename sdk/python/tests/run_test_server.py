@@ -775,17 +775,22 @@ def setup_config():
     if configsrc:
         clusterconf = os.path.join(configsrc, "config.yml")
         print("Getting config from %s" % clusterconf, file=sys.stderr)
-        pgconnection = yaml.load(open(clusterconf))["Clusters"]["zzzzz"]["PostgreSQL"]["Connection"]
+        with open(clusterconf, "r") as c:
+            config_from_src = yaml.load(c)
+        pgconnection = config_from_src["Clusters"]["zzzzz"]["PostgreSQL"]["Connection"]
+        jobs_image_name = config_from_src["Clusters"]["zzzzz"]["Containers"]["DefaultRunnerImageName"]
     else:
         # assume the conventional db credentials
         pgconnection = {
-	    "client_encoding": "utf8",
-	    "host": "localhost",
-	    "port": "5432",
-	    "dbname": "arvados_test",
-	    "user": "arvados",
-	    "password": "insecure_arvados_test",
+            "client_encoding": "utf8",
+            "host": "localhost",
+            "port": "5432",
+            "dbname": "arvados_test",
+            "user": "arvados",
+            "password": "insecure_arvados_test",
         }
+        # fallback
+        jobs_image_name = "arvados/jobs"
 
     localhost = "127.0.0.1"
     services = {
@@ -916,6 +921,7 @@ def setup_config():
                     # connect to controller, which listens on
                     # 127.0.0.1. This is only possible with "host"
                     # networking mode.
+                    "DefaultRunnerImageName": jobs_image_name,
                     "CrunchRunArgumentsList": ["--container-network-mode", "host"],
                     "LocalKeepBlobBuffersPerVCPU": 0,
                     "SupportedDockerImageFormats": {"v1": {}},
