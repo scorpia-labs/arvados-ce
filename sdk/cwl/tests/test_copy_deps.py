@@ -45,7 +45,7 @@ def check_core_contents(arv, group, wf_uuid):
     return contents
 
 
-def check_dep_contents(arv_or_contents, group):
+def check_dep_contents(arv_or_contents, group, collection_prefix):
     """Assert `group` contains the `testdir` collection and the jobs image"""
     try:
         items = arv_or_contents['items']
@@ -59,7 +59,7 @@ def check_dep_contents(arv_or_contents, group):
     ), f"couldn't find collection depedency in group {group['uuid']}"
     assert any(
         c['kind'] == 'arvados#collection'
-        and c['name'].startswith('Docker image ghcr.io scorpia-labs ergon')
+        and c['name'].startswith(collection_prefix)
         for c in items
     ), f"couldn't find jobs image in group {group['uuid']}"
 
@@ -67,7 +67,9 @@ def check_dep_contents(arv_or_contents, group):
 def check_all_contents(arv, group, wf_uuid):
     """Assert `group` contains both the workflow and its dependencies"""
     contents = check_core_contents(arv, group, wf_uuid)
-    check_dep_contents(contents, group)
+    image_name = arv.config()["Containers"].get("DefaultRunnerImageName", 'arvados/jobs')
+    collection_prefix = f"Docker image {image_name.replace('/', ' ')}"
+    check_dep_contents(contents, group, collection_prefix)
 
 
 @pytest.mark.integration
@@ -81,6 +83,8 @@ def test_create(arv_session, cmd_19070, tmp_project, integration_colls):
 
 @pytest.mark.integration
 def test_update(arv_session, cmd_19070, tmp_project, integration_colls):
+    image_name = arv_session.config()["Containers"].get("DefaultRunnerImageName", 'arvados/jobs')
+    collection_prefix = f"Docker image {image_name.replace('/', ' ')}"
     # Create workflow, but with --no-copy-deps it shouldn't copy anything
     acr = cmd_19070.pop(0)
     create_cmd = [acr, '--create-workflow', '--no-copy-deps'] + cmd_19070
@@ -89,7 +93,7 @@ def test_update(arv_session, cmd_19070, tmp_project, integration_colls):
     wf_uuid = create_proc.stdout.rstrip('\n')
     contents = check_core_contents(arv_session, tmp_project, wf_uuid)
     with pytest.raises(AssertionError):
-        check_dep_contents(contents, tmp_project)
+        check_dep_contents(contents, tmp_project, collection_prefix)
 
     update_cmd = [acr, '--update-workflow', wf_uuid] + cmd_19070
     update_proc = subprocess.run(update_cmd, capture_output=True, text=True)
@@ -109,7 +113,9 @@ def test_execute_without_deps(arv_session, cmd_19070, tmp_project, integration_c
 
 @pytest.mark.integration
 def test_execute_with_deps(arv_session, cmd_19070, tmp_project, integration_colls):
+    image_name = arv_session.config()["Containers"].get("DefaultRunnerImageName", 'arvados/jobs')
+    collection_prefix = f"Docker image {image_name.replace('/', ' ')}"
     cmd_19070.insert(1, '--copy-deps')
     run_proc = subprocess.run(cmd_19070)
     assert run_proc.returncode == os.EX_OK
-    check_dep_contents(arv_session, tmp_project)
+    check_dep_contents(arv_session, tmp_project, collection_prefix)
