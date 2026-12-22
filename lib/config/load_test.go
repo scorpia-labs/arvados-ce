@@ -479,6 +479,33 @@ Clusters:
 `)
 }
 
+func (s *LoadSuite) TestBadContainerName(c *check.C) {
+	for _, data := range []string{`
+Clusters:
+ zzzzz:
+  Containers:
+   DefaultRunnerImageName: "arvados/jobs:3.2.1"
+`, `
+Clusters:
+ zzzzz:
+  Containers:
+   DefaultRunnerImageName: "arvados/jobs@sha256:7d1f56590a8457d370e3edad104f78309178f322a043680a186831a15b6cd9eb"
+`, `
+Clusters:
+ zzzzz:
+  Containers:
+   DefaultRunnerImageName: "docker.io:443/arvados/jobs:3.3.0.dev20260815161810"
+`,
+	} {
+		c.Log(data)
+		v, err := testLoader(c, data, nil).Load()
+		if v != nil {
+			c.Logf("%#v", v.Clusters)
+		}
+		c.Check(err, check.ErrorMatches, `.*invalid image name:.*\(hint: do not include tag or digest\)`)
+	}
+}
+
 func checkEquivalent(c *check.C, goty, expectedy string) string {
 	var logbuf bytes.Buffer
 	gotldr := testLoader(c, goty, &logbuf)
