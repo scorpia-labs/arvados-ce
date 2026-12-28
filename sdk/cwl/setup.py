@@ -14,7 +14,7 @@ setuptools.setup(
     cmdclass=arvados_version['CMDCLASS'],
     install_requires=[
         *arv_mod.iter_dependencies(version=version),
-        'cwltool == 3.3.20261106131234',
+        'cwltool == 3.3.20261216133330',
         'schema-salad == 8.10.20261106141337',
         'ciso8601 >= 2.0.0',
         'packaging',

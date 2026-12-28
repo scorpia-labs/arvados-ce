@@ -39,4 +39,4 @@ RUN apt-get update -q \
 USER crunch
 ENV PATH=/opt/arvados-py/bin:/usr/local/bin:/usr/bin:/bin
 
-COPY --from=0 --exclude=lib/python3.*/site-packages/googleapiclient/discovery_cache/documents/*.json --exclude=lib/python3.*/site-packages/cwltool/tests --exclude=lib/python3.*/site-packages/schema_salad/tests /opt/arvados-py/ /opt/arvados-py/
+COPY --from=0 --exclude=lib/python3.*/site-packages/googleapiclient/discovery_cache/documents/*.json --exclude=lib/python3.*/site-packages/schema_salad/tests /opt/arvados-py/ /opt/arvados-py/
