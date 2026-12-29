@@ -86,6 +86,18 @@ jobs:
           tar --zstd -xf dot-ansible.tar.zst -C "$HOME"
           rm -f ci-env.tar.zst dot-ansible.tar.zst
 
+      - name: Peform Simple Integrity Check on Ansible Collections
+        uses: actions/checkout@v7
+        with:
+          repository: rix-fr/verify-ansible-collections
+          ref: v1.0.0
+          path: tmp/ansible-check
+          sparse-checkout: |
+            verify-ansible-collections.sh
+          sparse-checkout-cone-mode: false
+        run: |
+          "$GITHUB_WORKSPACE/tmp/ansible-check/verify-ansible-collections.sh" "$PIPX_HOME" "$PIPX_BIN_DIR" /opt/arvados-ansible "$HOME"
+
       - name: Apply .deb Cache
         run: |
           if compgen -G "/opt/ci-apt-cache/*.deb" > /dev/null; then
