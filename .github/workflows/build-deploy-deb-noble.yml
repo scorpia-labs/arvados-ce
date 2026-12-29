@@ -22,10 +22,27 @@ jobs:
           DEBIAN_FRONTEND: noninteractive
         run: |
           set -euo pipefail
-          sudo apt update && sudo apt install -y --no-install-recommends pipx apt-utils dpkg-dev gnupg gzip
+          sudo apt update && sudo apt install -y --no-install-recommends oras pipx apt-utils dpkg-dev gnupg gzip
           pipx ensurepath
-          pipx uninstall ansible-core
-          "$GITHUB_WORKSPACE/tools/ansible/install-ansible.sh"
+          pipx uninstall-all
+
+      - name: Pull and Extract Pre-Built /opt Environment and Ansible Dir
+        working-directory: ${{ runner.temp }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CUSTOM_ARTIFACT: ${{ vars.CI_ENV_ARTIFACT }}
+        run: |
+          set -uxo pipefail
+          if [ -n "$CUSTOM_ARTIFACT" ]; then
+            ARTIFACT="$CUSTOM_ARTIFACT"
+          else
+            TARGET_REPO="$(echo "$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]')"
+            ARTIFACT="ghcr.io/${TARGET_REPO}-ci-env:ubuntu-24.04"
+          fi
+          oras pull "$ARTIFACT"
+          sudo tar --zstd -xf ci-env.tar.zst -C /
+          tar --zstd -xf dot-ansible.tar.zst -C "$HOME"
+          rm -f ci-env.tar.zst dot-ansible.tar.zst
 
       - name: Get GitHub Page URL
         id: get-pages-url
