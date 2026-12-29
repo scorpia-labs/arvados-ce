@@ -54,7 +54,7 @@ jobs:
 
       - name: Peform Simple Integrity Check on Ansible Collections
         run: |
-          "$GITHUB_WORKSPACE/tmp/ansible-check/verify-ansible-collections.sh" "$PIPX_HOME" "$PIPX_BIN_DIR" /opt/arvados-ansible "$HOME"
+          /bin/sh "$GITHUB_WORKSPACE/tmp/ansible-check/verify-ansible-collections.sh" "$PIPX_HOME" "$PIPX_BIN_DIR" /opt/arvados-ansible "$HOME"
 
       - name: Apply .deb Cache
         run: |
