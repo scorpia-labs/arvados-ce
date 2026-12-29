@@ -44,7 +44,7 @@ jobs:
           tar --zstd -xf dot-ansible.tar.zst -C "$HOME"
           rm -f ci-env.tar.zst dot-ansible.tar.zst
 
-      - name: Peform Simple Integrity Check on Ansible Collections
+      - name: Check Out Simple Ansible Integrity Check Tool
         uses: actions/checkout@v7
         with:
           repository: rix-fr/verify-ansible-collections
@@ -53,6 +53,8 @@ jobs:
           sparse-checkout: |
             verify-ansible-collections.sh
           sparse-checkout-cone-mode: false
+
+      - name: Peform Simple Integrity Check on Ansible Collections
         run: |
           "$GITHUB_WORKSPACE/tmp/ansible-check/verify-ansible-collections.sh" "$PIPX_HOME" "$PIPX_BIN_DIR" /opt/arvados-ansible "$HOME"
 
