@@ -1,0 +1,102 @@
+# Copyright (C) PGPi Initiative. All rights reserved.
+#
+# SPDX-License-Identifier: AGPL-3.0
+
+- name: Use arv to query if admin user email already exists
+  ansible.builtin.command:
+    argv:
+      - /usr/local/bin/arv
+      - user
+      - list
+      - --filters
+      - "{{ [['email', '=', hgram_admin_login ]] | to_json }}"
+  register: hgram_user_list_output
+  changed_when: "hgram_user_list_output.rc != 0"
+
+- name: Set variable for admin user email existence test result
+  ansible.builtin.set_fact:
+    hgram_admin_already_exists: "{{ (hgram_user_list_output.stdout | from_json)['items_available'] > 0 }}"
+
+- name: Create new admin user account and obtain user info
+  when: not hgram_admin_already_exists
+  ansible.builtin.command:
+    argv:
+      - /usr/local/bin/arv
+      - user
+      - create
+      - --user
+      - "{{ { 'email': hgram_admin_login } | to_json }}"
+  register: hgram_user_create_output
+
+- name: Obtain existing user info
+  when: hgram_admin_already_exists
+  ansible.builtin.set_fact:
+    hgram_admin_user_info: "{{ (hgram_user_list_output.stdout | from_json)['items'][0] }}"
+
+- name: Obtain new user info
+  when: not hgram_admin_already_exists
+  ansible.builtin.set_fact:
+    hgram_admin_user_info: "{{ hgram_user_create_output.stdout | from_json }}"
+
+- name: Set up user
+  when: not hgram_admin_user_info.is_invited
+  ansible.builtin.command:
+    argv:
+      - /usr/local/bin/arv
+      - user
+      - setup
+      - --uuid
+      - "{{ hgram_admin_user_info.uuid }}"
+
+- name: Activate user and make user admin
+  when: not (hgram_admin_user_info.is_active and hgram_admin_user_info.is_admin)
+  ansible.builtin.command:
+    argv:
+      - /usr/local/bin/arv
+      - user
+      - update
+      - --uuid
+      - "{{ hgram_admin_user_info.uuid }}"
+      - --user
+      - '{"is_active": true, "is_admin": true}'
+
+- name: Check if admin user's local Arvados user config file already exists
+  ansible.builtin.stat:
+    path: "{{ ansible_env.HOME }}/.config/arvados/{{ arvados_cluster_id }}.conf"
+  register: hgram_local_user_config_file
+
+- name: Create Arvados user token for admin user
+  when: not hgram_local_user_config_file.stat.exists
+  block:
+    - name: Create new Arvados user token for admin user
+      ansible.builtin.command:
+        argv:
+          - /usr/local/bin/arv
+          - api_client_authorization
+          - create
+          - --api-client-authorization
+          - "{{ { 'owner_uuid': hgram_admin_user_info.uuid } | to_json }}"
+      register: hgram_api_client_auth_create_output
+
+    - name: Set variable for new user token (json)
+      ansible.builtin.set_fact:
+        hgram_admin_user_token_json: "{{ hgram_api_client_auth_create_output.stdout | from_json }}"
+
+    - name: Set variable for new user token
+      ansible.builtin.set_fact:
+        hgram_admin_user_token: "v2/{{ hgram_admin_user_token_json.uuid }}/{{ hgram_admin_user_token_json.api_token }}"
+
+- name: Load existing Arvados user token for admin user
+  when: hgram_local_user_config_file.stat.exists
+  block:
+    - name: Read existing Arvados local config
+      ansible.builtin.command:
+        argv:
+          - cat
+          - "{{ ansible_env.HOME }}/.config/arvados/{{ arvados_cluster_id }}.conf"
+      register: hgram_local_user_config_cat
+      changed_when: False
+
+    - name: Get existing Arvados user token
+      ansible.builtin.set_fact:
+        hgram_admin_user_token: "{{ (hgram_local_user_config_cat.stdout | regex_search('ARVADOS_API_TOKEN\\s*=\\s*(v2/[0-9a-z/-]+)', '\\1', multiline=True))[0] }}"
