@@ -1,0 +1,10 @@
+# Copyright (C) PGPi Initiative. All rights reserved.
+#
+# SPDX-License-Identifier: AGPL-3.0
+
+- name: Restart systemd-resolved service
+  become: yes
+  ansible.builtin.systemd_service:
+    name: systemd-resolved
+    daemon_reload: true
+    state: restarted

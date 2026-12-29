@@ -1,0 +1,36 @@
+# Copyright (C) PGPi Initiative. All rights reserved.
+#
+# SPDX-License-Identifier: AGPL-3.0
+
+- name: Set variable for admin user's tokens
+  ansible.builtin.set_fact:
+    hgram_user_config_clusters: "{{ hgram_user_config_this_cluster + (hgram_foreign_clusters | default([])) }}"
+  vars:
+    hgram_user_config_this_cluster:
+      - id: "{{ arvados_cluster_id }}"
+        api_host: "{{ inventory_hostname }}:{{ hgram_Controller_external_port }}"
+        api_token: "{{ hostvars[hgram_login_delegation_host]['hgram_admin_user_token'] }}"
+    # FIXME: hostvars resolution may fail when run is limited to the satellite
+    # clusters only (without login cluster)
+
+- name: Create admin user's .config/ansible directory in home directory
+  ansible.builtin.file:
+    path: "{{ ansible_env.HOME }}/.config/arvados"
+    mode: "0700"
+    state: directory
+
+- name: Write Arvados user tokens to user local config file
+  ansible.builtin.template:
+    src: "user_cluster_conf.j2"
+    dest: "{{ ansible_env.HOME }}/.config/arvados/{{ cluster.id }}.conf"
+    mode: "0600"
+  loop: "{{ hgram_user_config_clusters }}"
+  loop_control:
+    loop_var: "cluster"
+    label: "{{ cluster.id }}"
+
+- name: Link Arvados user local config file to settings.conf
+  ansible.builtin.file:
+    src: "{{ ansible_env.HOME }}/.config/arvados/{{ arvados_cluster_id }}.conf"
+    path: "{{ ansible_env.HOME }}/.config/arvados/settings.conf"
+    state: link
