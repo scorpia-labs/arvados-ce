@@ -36,6 +36,9 @@ jobs:
           sudo rm -rf /usr/local/bin/* /usr/local/lib/node_modules /usr/local/rubies
           sudo apt update && sudo apt install -y --no-install-recommends pipx
           pipx uninstall-all
+          sudo rm -rf "$PIPX_HOME" "$PIPX_BIN_DIR"
+          sudo mkdir -p "$PIPX_HOME"
+          sudo mkdir -p "$PIPX_BIN_DIR"
           "$GITHUB_WORKSPACE/tools/ansible/install-ansible.sh"
 
       - name: Configure APT to Retain Downloaded .deb Packages
@@ -55,6 +58,20 @@ jobs:
         run: |
           set -uxo pipefail
           ansible-playbook -i "$GITHUB_WORKSPACE/.github/ansible/inventories/ci-runner-inv.yml" --skip-tags install-firefox-snap "$GITHUB_WORKSPACE/tools/ansible/install-dev-tools.yml"
+
+      - name: Check Out Simple Ansible Integrity Check Tool
+        uses: actions/checkout@v7
+        with:
+          repository: rix-fr/verify-ansible-collections
+          ref: v1.0.0
+          path: tmp/ansible-check
+          sparse-checkout: |
+            verify-ansible-collections.sh
+          sparse-checkout-cone-mode: false
+
+      - name: Peform Simple Integrity Check on Ansible Collections
+        run: |
+          /bin/sh "$GITHUB_WORKSPACE/tmp/ansible-check/verify-ansible-collections.sh" "$PIPX_HOME" "$PIPX_BIN_DIR" /opt/arvados-ansible "$HOME"
 
       - name: Archive Installed Software in /opt, APT Cache, and Ansible Dir
         run: |

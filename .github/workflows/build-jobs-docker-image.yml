@@ -24,6 +24,10 @@ jobs:
           DEBIAN_FRONTEND: noninteractive
         run: sudo apt update && sudo apt install -y --no-install-recommends oras
 
+      - name: Clean Existing Environment
+        run:
+          sudo rm -rf /usr/local/bin/* /usr/local/lib/node_modules /usr/local/rubies "$PIPX_HOME" "$PIPX_BIN_DIR"
+
       - name: Pull and Extract Pre-Built /opt Environment and Ansible Dir
         working-directory: ${{ runner.temp }}
         env:
@@ -41,20 +45,6 @@ jobs:
           sudo tar --zstd -xf ci-env.tar.zst -C /
           tar --zstd -xf dot-ansible.tar.zst -C "$HOME"
           rm -f ci-env.tar.zst dot-ansible.tar.zst
-
-      - name: Check Out Simple Ansible Integrity Check Tool
-        uses: actions/checkout@v7
-        with:
-          repository: rix-fr/verify-ansible-collections
-          ref: v1.0.0
-          path: tmp/ansible-check
-          sparse-checkout: |
-            verify-ansible-collections.sh
-          sparse-checkout-cone-mode: false
-
-      - name: Peform Simple Integrity Check on Ansible Collections
-        run: |
-          /bin/sh "$GITHUB_WORKSPACE/tmp/ansible-check/verify-ansible-collections.sh" /opt/arvados-ansible "$HOME"
 
       - name: Apply .deb Cache
         run: |
@@ -77,7 +67,6 @@ jobs:
       - name: Run install-dev-tools Playbook
         run: |
           set -uxo pipefail
-          sudo rm -rf /usr/local/bin/* /usr/local/lib/node_modules /usr/local/rubies
           . /opt/arvados-ansible/bin/activate
           ansible-playbook -i "$GITHUB_WORKSPACE/.github/ansible/inventories/docker-builder-inv.yml" --skip-tags install-firefox-snap "$GITHUB_WORKSPACE/tools/ansible/install-dev-tools.yml"
 
